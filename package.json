@@ -1,0 +1,57 @@
+{
+  "name": "squint",
+  "displayName": "Squint",
+  "description": "Find the bit you forgot to change. Select similar lines and spot copy-paste mistakes inline.",
+  "version": "0.1.0",
+  "publisher": "brok3nby-design",
+  "author": "brok3nby-design",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/brok3nby-design/squint.git"
+  },
+  "bugs": { "url": "https://github.com/brok3nby-design/squint/issues" },
+  "icon": "media/squint.png",
+  "categories": ["Linters", "Other"],
+  "keywords": ["copy-paste", "review", "selection", "diagnostics", "pattern"],
+  "engines": { "vscode": "^1.85.0" },
+  "main": "./src/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": { "supported": true }
+  },
+  "contributes": {
+    "commands": [
+      { "command": "squint.checkSelection", "category": "Squint", "title": "Check Selection" },
+      { "command": "squint.clearFindings", "category": "Squint", "title": "Clear Findings" }
+    ],
+    "keybindings": [
+      {
+        "command": "squint.checkSelection",
+        "key": "ctrl+alt+s",
+        "mac": "ctrl+alt+s",
+        "when": "editorTextFocus && editorHasSelection"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "squint.checkSelection", "when": "editorHasSelection", "group": "1_modification@90" }
+      ]
+    }
+  },
+  "files": [
+    "src/engine.js",
+    "src/extension.js",
+    "media/squint.png",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "sync": "node scripts/sync-engine.cjs",
+    "test": "node --test tests/squint.test.cjs",
+    "test:host": "node scripts/test-host.cjs",
+    "package": "npm exec --yes --ignore-scripts --package=@vscode/vsce@4.1.1 -- vsce package --no-dependencies --githubBranch main"
+  }
+}

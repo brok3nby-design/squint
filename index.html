@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Squint — Find the bit you forgot to change</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Crect width='50' height='50' rx='12' fill='%23ff863d'/%3E%3Cpath fill='white' stroke='%23232120' stroke-width='3' d='M4 17L24 22A10 10 0 0 1 4 17M46 17L26 22A10 10 0 0 0 46 17'/%3E%3Cpath d='M13 20l7 1a4 5 0 1 1-7-1m17 1l7-1a4 5 0 1 1-7 1'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f8f7f2; --surface: #fff; --panel: #fcfcf9; --soft: #f2f1ec;
+  --ink: #22221f; --muted: #686963; --quiet: #797974; --rule: #deded6;
+  --edge: #d3d3ca; --solid: #262622; --on-solid: #fff; --accent: #f37732;
+  --keyword: #8552ac; --object: #1e60a0; --string: #187458;
+  --red: #a42b21; --red-bg: #ffefeb; --red-line: #fff2ed; --mark: #e34c2e;
+  --green: #1a7048; --green-bg: #e9f7ed; --focus: #bd581c;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-mode=dark] {
+  color-scheme: dark;
+  --paper: #191a19; --surface: #222321; --panel: #262724; --soft: #32332e;
+  --ink: #f6f4ee; --muted: #b8b9af; --quiet: #a5a59e; --rule: #40413b;
+  --edge: #4d4d45; --solid: #f4f3eb; --on-solid: #24251f;
+  --keyword: #cba2f3; --object: #8cc3fa; --string: #81d6a5;
+  --red: #ffb8aa; --red-bg: #482d27; --red-line: #3c2d26; --mark: #ff845f;
+  --green: #9de5b5; --green-bg: #1e392c; --focus: #ff974a;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased }
+h1,h2,p,pre { margin: 0 }
+code,kbd,pre,textarea { font-family: var(--mono) }
+button,select,textarea { color: inherit; font: inherit }
+button,select { cursor: pointer; touch-action: manipulation }
+button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent;
+  height: 38px; padding: 0 12px; border-radius: 8px; gap: 8px; white-space: nowrap; font-weight: 600;
+  font-size: 14px; transition: background .12s, box-shadow .12s }
+button:hover:not(:disabled), .examples:hover { background: var(--soft) }
+button:active:not(:disabled) { transform: translateY(1px) }
+button:disabled { cursor: default; opacity: .45 }
+:focus-visible,.examples:focus-within { outline: 2px solid var(--focus); outline-offset: 3px }
+svg { display: block; flex: none }
+.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.square { width: 38px; padding: 0 }
+.solid { background: var(--solid); color: var(--on-solid); padding: 0 17px }
+.solid:hover:not(:disabled) { background: var(--solid); box-shadow: inset 0 0 0 50px #918f882e }
+.wrap { width: min(1080px, 90%); margin-inline: auto }
+.bar,.brand,.actions,.toolbar,.examples,.summary,.status,.controls,.nav,.foot,.privacy { display: flex; align-items: center }
+.bar,.toolbar,.summary,.foot { justify-content: space-between }
+header { border-bottom: 1px solid var(--rule) }
+.bar { min-height: 78px }
+.brand { gap: 9px; font: 800 29px/1 "Segoe UI", sans-serif; letter-spacing: -1.55px }
+.brand svg { width: 48px; height: 33px; transform: rotate(-5deg) }
+.sep { height: 19px; border-left: 1px solid var(--edge); margin: 0 12px }
+.bar button { font-size: 14px }
+.hero { position: relative; padding: clamp(42px,7.8vh,84px) 0 clamp(32px,5vh,52px) }
+h1 { font: 750 clamp(32px,3.65vw,49px)/1.15 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.055em; text-wrap: balance }
+.hero p { font-size: clamp(15px,1.36vw,18px); line-height: 1.55; color: var(--muted); margin-top: 15px; letter-spacing: -.013em }
+.hero-text { width: 78% }
+.swash { position: relative; white-space: nowrap }
+.swash svg { width: 105%; height: .26em; position: absolute; left: -2%; bottom: -.10em; color: var(--accent); z-index: -1 }
+.cat { width: 22%; position: absolute; bottom: -14px; right: 1.5%; pointer-events: none; z-index: 2 }
+.tool { border: 1px solid var(--edge); background: var(--surface); border-radius: 17px;
+  box-shadow: 0 10px 30px -14px #40331822, 0 2px 4px #38301708; overflow: hidden }
+.toolbar { padding: 16px 22px; border-bottom: 1px solid var(--rule); gap: 14px }
+.examples { position: relative; border-radius: 7px; gap: 10px; font-weight: 650; font-size: 15px;
+  height: 38px; padding: 0 9px; margin-left: -5px; white-space: nowrap }
+.examples select { position: absolute; inset: 0; width: 100%; opacity: 0 }
+.examples .icon:first-child { height: 20px; width: 20px }
+.examples .down { width: 16px }
+.example-label { margin-left: 7px; border-radius: 6px; padding: 4px 8px; font-size: 12px;
+  font-weight: 550; background: var(--soft); color: var(--muted) }
+.toolbar .actions > button:not(.solid) { color: var(--muted) }
+#paste { height: 40px; padding: 0 13px 0 15px }
+kbd { font-size: 11px; opacity: .88; border: 1px solid color-mix(in srgb,currentColor 35%,transparent);
+  line-height: 19px; padding: 0 5px; margin-left: 4px; border-radius: 4px; font-weight: 400 }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.84fr) minmax(340px, 1fr) }
+.editor { display: grid; grid-template-columns: auto minmax(0,1fr); min-width: 0;
+  --lh: 32px; --pad: 24px; --gutter: 60px; --inset: 16px; --size: 16px }
+.editor,.editor textarea { font: var(--size)/var(--lh) var(--mono); font-variant-ligatures: none; tab-size: 2 }
+.gutter,.mirror,.editor textarea { padding: var(--pad) 0; white-space: pre; width: 100%; border: 0; margin: 0 }
+.gutter { color: var(--quiet); font-size: 14px; text-align: right; user-select: none }
+.numbers { min-width: var(--gutter); height: 100%; overflow: hidden; position: relative }
+.gutter,.mirror,.editor textarea { position: absolute; top: 0; left: 0 }
+.gutter div { padding-right: 12px; border-left: 3px solid transparent }
+.gutter .flag { color: var(--red); border-left-color: var(--mark) }
+.flag { background: var(--red-line) }
+.area { position: relative; overflow: hidden; min-width: 0 }
+.mirror { width: max-content; min-width: 100%; pointer-events: none; user-select: none }
+.mirror div { min-height: var(--lh); padding: 0 var(--inset) }
+.editor textarea { padding-inline: var(--inset); height: 100%; resize: none; outline: none;
+  color: transparent; caret-color: var(--ink); background: transparent; overflow: auto; border-radius: 0 }
+.editor textarea::selection { background: #739cec55; color: transparent }
+.editor textarea::placeholder { color: var(--quiet) }
+.editor:focus-within { box-shadow: inset 0 0 0 2px color-mix(in srgb,var(--focus) 60%,transparent) }
+.key { color: var(--keyword) }
+.obj { color: var(--object) }
+.str { color: var(--string) }
+.comment { color: var(--quiet) }
+.wrong { color: var(--red); text-decoration: underline wavy var(--mark) 1.5px; text-underline-offset: 4px }
+.paired { background: color-mix(in srgb, var(--accent) 17%, transparent); border-radius: 3px }
+.review { border-left: 1px solid var(--rule); padding: 30px; background: var(--panel); min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 18px }
+.status { gap: 10px }
+.status .icon { width: 23px; height: 23px; color: var(--mark); stroke-width: 2 }
+.review[data-result=quiet] .status .icon { color: var(--muted) }
+.review[data-result=done] .status .icon { color: var(--green) }
+h2 { font-size: 21px; line-height: 1.3; letter-spacing: -.035em; font-weight: 700 }
+.nav { gap: 1px; font: 12px var(--mono); color: var(--muted) }
+.nav button { width: 25px; height: 29px; padding: 0; color: var(--ink) }
+.review p, dialog p { color: var(--muted); line-height: 1.6; font-size: 15px; overflow-wrap: anywhere }
+.review p { margin-top: -4px }
+code { font-size: .93em; color: var(--ink); white-space: pre-wrap }
+.diff { border-radius: 9px; overflow: hidden; font: 15px/1.45 var(--mono) }
+.diff div { padding: 9px 14px; display: flex; gap: 12px; align-items: baseline; overflow-wrap: anywhere }
+.minus { background: var(--red-bg); color: var(--red) }
+.plus { background: var(--green-bg); color: var(--green) }
+.diff code { color: inherit; font-size: inherit }
+.controls { gap: 7px; flex-wrap: wrap; margin-top: 2px }
+.controls button { height: 40px }
+#ignore { color: var(--muted); padding-inline: 16px }
+.foot { padding: 18px 3px; margin-bottom: 24px; gap: 16px; color: var(--muted); font-size: 13px }
+.privacy { gap: 7px }
+.privacy .icon { height: 15px; width: 15px }
+#stats { font: 12px var(--mono); text-align: right }
+#notice { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%;
+  padding: 12px 18px; border-radius: 10px; background: var(--solid); color: var(--on-solid); font-size: 14px; z-index: 3 }
+#notice:empty { display: none }
+dialog { padding: 30px; background: var(--surface); border: 1px solid var(--edge); border-radius: 16px;
+  color: var(--ink); width: min(490px, 92%); box-shadow: 0 12px 50px #17171524 }
+dialog::backdrop { background: #19171060 }
+dialog p { margin-top: 14px }
+dialog pre { background: var(--soft); padding: 14px; margin-top: 16px; overflow-x: auto; font-size: 14px; line-height: 1.6; border-radius: 8px }
+@media (max-width: 940px) {
+  .workspace { grid-template-columns: minmax(0,1fr) 322px }
+  .review { padding: 23px }
+  .editor { --gutter: 41px; --inset: 8px; --size: 14px; --lh: 30px }
+  .toolbar { padding: 13px 16px }
+  .hero-text { width: 76% }
+}
+@media (max-width: 790px) {
+  .wrap { width: min(94%, 660px) }
+  .bar { min-height: 62px }
+  .brand { font-size: 25px; gap: 6px }
+  .brand svg { width: 41px }
+  .hero { padding: 34px 0 28px }
+  .hero-text { width: 74% }
+  .cat { bottom: -9px; width: 28%; right: 0 }
+  .hero p { margin-top: 11px }
+  .workspace { grid-template-columns: 100% }
+  .editor { --lh: 26px; --pad: 18px }
+  .review { border: 0; border-top: 1px solid var(--rule); gap: 14px }
+  .example-label, kbd { display: none }
+  .toolbar .sep { margin: 0 8px }
+  .foot { font-size: 12px; align-items: flex-start }
+  .controls { margin-top: 4px }
+}
+@media (max-width: 580px) {
+  .wrap { width: 93% }
+  .toolbar, .actions { gap: 3px }
+  .toolbar { padding: 13px 10px }
+  .toolbar .sep,.wide { display: none }
+  .toolbar button:not(.solid) { padding: 0; width: 34px }
+  #paste { padding: 0 11px; height: 36px; gap: 5px }
+  .examples { font-size: 14px; gap: 6px; margin-left: 0; padding: 0 4px }
+  .examples .icon:first-child { display: none }
+  .hero { padding: 26px 0 21px }
+  .hero-text { width: 100% }
+  .hero p { font-size: 14px; width: 70% }
+  .cat { bottom: -6px; width: 31%; right: -1% }
+  h1 { font-size: clamp(28px, 7.9vw, 35px) }
+  .editor { --gutter: 31px; --size: 13px; --inset: 6px; --lh: 24px; --pad: 14px }
+  .gutter { font-size: 12px }
+  .gutter div { padding-right: 7px }
+  .review { padding: 19px }
+  .bar .sep { margin: 0 4px }
+  .bar button { padding-inline: 7px }
+  #stats { display: none }
+  .tool { border-radius: 12px }
+}
+@media (max-width: 370px) {
+  #paste .icon { display: none }
+  .toolbar { padding-inline: 6px }
+}
+@media (forced-colors: active) {
+  .editor textarea { color: CanvasText; background: Canvas }
+  .flag, .diff { border: 1px solid CanvasText }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="help-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.4 2.35Q12 12.4 12 14M12 17h.01"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9.2 9.2 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="code-icon" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="clipboard" viewBox="0 0 24 24"><path d="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><rect x="9" y="3" width="6" height="4" rx="1.5"/></symbol>
+  <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5c0-1.1-.9-2-2-2H5a2 2 0 0 0-2 2v9c0 1.1.9 2 2 2"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="2.1"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol>
+  <symbol id="undo-icon" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M3 10h12a5 5 0 0 1 0 10h-3"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 58 36" aria-hidden="true" fill="#fffdf8" stroke="#21211e" stroke-width="3.6" stroke-linejoin="round">
+        <path fill="#ff8a41" stroke="none" d="M2 18Q2 3 15 4Q24 4 29 15Q33 3 44 4Q56 4 56 17L28 23Z"/>
+        <path d="M2 12 28.5 17C28.5 37 1 36 2 12ZM56 12 29.5 17C29.5 37 57 36 56 12Z"/>
+        <path fill="#21211e" stroke="none" d="M14 15 23 17C25 29 12 29 14 15ZM35 17 44 15C46 28 33 29 35 17Z"/>
+      </svg>
+      Squint
+    </div>
+    <div class="actions">
+      <button id="help"><svg class="icon" aria-hidden="true"><use href="#help-icon"/></svg>How it works</button>
+      <span class="sep"></span>
+      <button id="theme" class="square" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="icon" aria-hidden="true"><use href="#moon"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div class="hero-text">
+      <h1>Find the bit you <span class="swash">forgot<svg viewBox="0 0 156 14" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="currentColor" d="M2 10C36 2 121-3 154 5Q158 7 152 8C106 5 47 9 4 13Q-2 13 2 10Z"/>
+      </svg></span> to change.</h1>
+      <p>Paste three or more similar lines of code. Squint flags the odd one out.</p>
+    </div>
+    <svg class="cat" aria-hidden="true" viewBox="0 0 260 160" fill="#ff9349" stroke="#26231f" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round">
+      <!-- A rather unconvinced second pair of eyes. -->
+      <path d="M184 144Q211 131 221 108C231 88 220 79 231 71C242 64 254 74 251 95Q248 121 228 144Z"/>
+      <path d="M226 86Q242 80 251 89M224 101Q240 96 248 105M216 117Q231 114 240 123" fill="none" stroke-width="5"/>
+      <path d="M73 144Q65 134 67 116L58 119L66 106L57 105L66 94L63 32Q62 12 77 21L113 44Q122 41 132 41L128 34L144 40L147 34L157 42L194 15Q205 8 206 22L206 82L217 94L210 96L218 109L210 108Q216 131 203 144Z"/>
+      <path fill="#ffc095" stroke-width="2.7" d="M75 64 74 32 99 50Q84 54 75 64ZM176 48 196 29 195 61Q185 51 176 48Z"/>
+      <path fill="#492e22" stroke="none" d="M111 45Q114 60 123 61L121 43ZM128 42Q131 62 139 64L141 41ZM148 42Q148 54 153 58L159 43ZM207 84Q192 83 193 87L210 94ZM211 100Q194 97 194 101L211 110Z"/>
+      <path fill="#ffe1b7" stroke="none" d="M107 143Q111 111 137 109Q175 106 182 143Z"/>
+      <path fill="#fffdf8" d="M149 93 188 85C188 110 157 119 149 93Z"/>
+      <path fill="#26231f" stroke="none" d="M155 92 169 89C172 110 155 109 155 92Z"/>
+      <path d="m146 93 44-9" stroke-width="4.3"/>
+      <path d="M138 110Q144 108 150 110L144 115Z" fill="#26231f" stroke-width="2.7"/>
+      <path d="M144 115v5q-7 8-13 2m13-2q10 6 15-1M187 115l33-4m-35 11 29 7" fill="none" stroke-width="2.8"/>
+      <g fill="#26231f" stroke="none"><circle cx="177" cy="114" r="1.5"/><circle cx="172" cy="119" r="1.5"/><circle cx="180" cy="120" r="1.5"/></g>
+      <path d="M75 121 43 149Q38 153 33 147Q28 141 34 137L66 111Z" fill="#494741"/>
+      <circle cx="100" cy="90" r="43" fill="#4c4a46"/>
+      <circle cx="100" cy="90" r="36" fill="#ffb760" stroke-width="3"/>
+      <path d="M69 82 129 93C124 126 70 125 69 82Z" fill="#fffdf8"/>
+      <path d="M92 87 110 90C111 118 87 117 92 87Z" fill="#26231f" stroke="none"/>
+      <path d="M69 82 129 93" stroke-width="4.6"/>
+      <path d="M77 76Q84 65 96 64M105 64l4 1" stroke="#fffbe9" stroke-width="5" fill="none"/>
+      <path d="M45 147C43 138 49 129 58 128C74 126 86 139 83 149Q81 158 73 153Q67 159 60 154Q51 158 45 147ZM159 145Q162 130 181 129Q201 128 204 145Q206 156 195 154Q188 159 180 154Q171 159 166 154Q157 154 159 145Z"/>
+      <path d="M60 154q-4-4-3-10m16 9q-3-5-2-9m109 10q-2-4 0-9m15 9q1-5-1-9" stroke-width="2.8" fill="none"/>
+      <path d="m35 68-17-8m24-4L32 40m1 42-17 1" stroke="currentColor" fill="none" stroke-width="4"/>
+    </svg>
+  </div>
+
+  <section class="tool" aria-label="Code checker">
+    <div class="toolbar">
+      <div class="actions">
+        <label class="examples">
+          <svg class="icon" aria-hidden="true"><use href="#code-icon"/></svg>
+          <span id="label">Field mapping</span>
+          <svg class="icon down" aria-hidden="true"><use href="#down"/></svg>
+          <select id="examples" aria-label="Load an example">
+            <option id="custom" value="custom" disabled>Your code</option>
+            <option value="fields" selected>Field mapping</option>
+            <option value="routes">API routes</option>
+            <option value="indices">Array indexes</option>
+          </select>
+        </label>
+        <span id="example-label" class="example-label">Example</span>
+      </div>
+      <div class="actions">
+        <button id="copy" aria-label="Copy code" title="Copy code"><svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg><span class="wide">Copy</span></button>
+        <button id="clear" aria-label="Clear code" title="Clear code"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg><span class="wide">Clear</span></button>
+        <span class="sep"></span>
+        <button class="solid" id="paste"><svg class="icon" aria-hidden="true"><use href="#clipboard"/></svg><span>Paste<span class="wide"> code</span></span><kbd>Ctrl V</kbd></button>
+      </div>
+    </div>
+    <div class="workspace">
+      <div class="editor">
+        <div class="numbers" aria-hidden="true"><div class="gutter"></div></div>
+        <div class="area">
+          <div aria-hidden="true" class="mirror"></div>
+          <textarea id="code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+            aria-label="Code to check" placeholder="Paste your code here…" wrap="off"></textarea>
+        </div>
+      </div>
+      <aside class="review" aria-label="Review">
+        <div class="summary">
+          <div class="status"><svg class="icon" aria-hidden="true"><use href="#target"/></svg><h2 id="heading"></h2></div>
+          <div class="nav" hidden>
+            <button id="prev" aria-label="Previous mismatch"><svg class="icon"><use href="#left"/></svg></button>
+            <span id="count"></span>
+            <button id="next" aria-label="Next mismatch"><svg class="icon"><use href="#right"/></svg></button>
+          </div>
+        </div>
+        <p id="explain" aria-live="polite"></p>
+        <div class="diff" hidden>
+          <div class="minus"><span aria-label="Current">−</span><code id="before"></code></div>
+          <div class="plus"><span aria-label="Suggestion">+</span><code id="after"></code></div>
+        </div>
+        <div class="controls">
+          <button class="solid" id="apply"><svg class="icon" aria-hidden="true"><use href="#tick"/></svg>Apply fix</button>
+          <button id="ignore">Ignore</button>
+          <button id="undo" hidden><svg class="icon" aria-hidden="true"><use href="#undo-icon"/></svg>Undo</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <div class="foot">
+    <span class="privacy"><svg aria-hidden="true" class="icon"><use href="#lock"/></svg>Checked locally. Nothing sent or saved.</span>
+    <span id="stats"></span>
+  </div>
+</main>
+<div id="notice" role="status"></div>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="summary"><h2 id="guide-title">How Squint works</h2><button class="square" id="close" aria-label="Close"><svg class="icon"><use href="#cross"/></svg></button></div>
+  <p>Paste a block of code anywhere on the page. The first paste replaces the example.</p>
+  <pre>name: row.name,
+email: row.email,
+role: row.<span class="wrong">email</span>,</pre>
+  <p>The first two keys match their values. The third doesn’t. Squint suggests <code>role</code>. Maybe you meant <code>email</code>. Stranger things have shipped.</p>
+  <p>Squint compares adjacent lines with similar punctuation. It looks for names or numbers that change together on at least two thirds of the lines, with at least two distinct examples.</p>
+  <p>It can spot a pattern, but it can’t tell which side you meant. It never runs your code. Review a suggestion before applying it, or ignore it. Copy takes the whole block.</p>
+</dialog>
+<noscript>Squint needs JavaScript enabled in this tab to check your code.</noscript>
+<script id="engine">
+const Squint = (() => {
+  // Use the original offsets throughout. Only the comparison ignores case and separators.
+  function splitName(raw, start = 0) {
+    const parts = [];
+    const words = /\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+|[\p{Lo}\p{Lt}\p{Lm}]+|\p{N}+/gu;
+    for (const match of raw.matchAll(words)) {
+      parts.push({ word: match[0].toLowerCase(), at: match.index, end: match.index + match[0].length });
+    }
+    return { raw, start, end: start + raw.length, parts };
+  }
+
+  function rowAt(line, index) {
+    const text = line.replace(/(?<=[,;)}\]\s])(?:\/\/|#).*$/, '').trimEnd().replace(/[,;]$/, '');
+    const tokens = [];
+    const shape = text.replace(/[\p{L}\p{N}_$]+/gu, (raw, start) => {
+      tokens.push(splitName(raw, start));
+      return '\0';
+    }).replace(/\s+/g, '');
+    return { shape, tokens, line: index + 1 };
+  }
+
+  // The matching part may sit inside a name, e.g. '/teams' and listTeams.
+  // Learn both fixed wrappers from the same contiguous run of words.
+  function* wrappers(a, b) {
+    const x = a.parts, y = b.parts;
+    for (let i = 0; i < x.length; i++) {
+      for (let j = 0; j < y.length; j++) {
+        if (x[i].word !== y[j].word) continue;
+        if (i && j && x[i - 1].word === y[j - 1].word) continue;
+        let n = 1;
+        while (x[i+n] && y[j+n] && x[i+n].word === y[j+n].word) n++;
+        yield [
+          a.raw.slice(0, x[i].at), a.raw.slice(x[i+n-1].end),
+          b.raw.slice(0, y[j].at), b.raw.slice(y[j+n-1].end)
+        ];
+      }
+    }
+  }
+
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const styles = [
+    s => s,
+    s => cap(s),
+    s => s.charAt(0).toLowerCase() + s.slice(1),
+    (_, words) => words.join('_'),
+    (_, words) => words.join('_').toUpperCase(),
+    (_, words) => words[0] + words.slice(1).map(cap).join(''),
+    (_, words) => words.map(cap).join(''),
+    (_, words) => words.join(''),
+    (_, words) => words.join('').toUpperCase()
+  ];
+
+  function variants(token, [head, tail, before, after]) {
+    if (!token.raw.startsWith(head) || !token.raw.endsWith(tail)) return;
+    const end = token.raw.length - tail.length;
+    const body = token.raw.slice(head.length, end);
+    const core = token.parts.filter(p => p.at >= head.length && p.end <= end);
+    if (!core.length || core[0].at !== head.length || core.at(-1).end !== end) return;
+    const words = core.map(p => p.word);
+    return styles.map(format => before + format(body, words) + after);
+  }
+
+  function infer(rows, from, to) {
+    const candidates = new Map();
+    const minimum = Math.ceil(rows.length * 2 / 3);
+    for (const {tokens} of rows) {
+      const seen = new Set();
+      for (const pattern of wrappers(tokens[from], tokens[to])) {
+        const key = JSON.stringify(pattern);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (!candidates.has(key)) candidates.set(key, { pattern, votes: 0 });
+        candidates.get(key).votes++;
+      }
+    }
+    let best;
+    for (const {pattern, votes} of candidates.values()) {
+      if (votes < minimum) continue;
+      const guesses = rows.map(r => variants(r.tokens[from], pattern));
+      if (guesses.some(g => !g)) continue;
+      for (let style = 0; style < styles.length; style++) {
+        const examples = [], exceptions = [], names = new Set();
+        rows.forEach((row, i) => {
+          const a = row.tokens[from], b = row.tokens[to];
+          const expected = guesses[i][style];
+          if (b.raw === expected) {
+            names.add(expected.toLowerCase());
+            examples.push({ line: row.line, left: a.raw, right: b.raw, start: b.start, end: b.end });
+          } else {
+            exceptions.push({ line: row.line, start: b.start, end: b.end,
+              actual: b.raw, expected, reference: a });
+          }
+        });
+        if (names.size < 2 || examples.length < minimum) continue;
+        if (!best || examples.length > best.examples.length) best = { examples, exceptions };
+        if (!exceptions.length) return best;
+      }
+    }
+    return best;
+  }
+
+  function inspect(rows, report) {
+    if (rows.length < 3) return;
+    report.groups++;
+    const columns = rows[0].tokens.map((_, i) => i).filter(i =>
+      rows.some(r => r.tokens[i].raw !== rows[0].tokens[i].raw)
+    );
+    const choices = new Map();
+    function consider(rule, b) {
+      for (const change of rule.exceptions) {
+        const key = JSON.stringify([change.line, b, change.expected]);
+        if (!choices.has(key)) choices.set(key, {
+          ...change, support: rule.examples.length, total: rows.length,
+          examples: rule.examples, votes: 0
+        });
+        choices.get(key).votes++;
+      }
+    }
+    for (const a of columns) {
+      for (const b of columns) {
+        if (a >= b) continue;
+        const forward = infer(rows, a, b);
+        const reverse = infer(rows, b, a);
+        const support = Math.max(forward?.examples.length || 0, reverse?.examples.length || 0);
+        if (!support) continue;
+        report.patterns++;
+        // A transformation can lose information (userID -> user_id).
+        // Don't call a consistent pair wrong just because it doesn't round-trip.
+        if (support === rows.length) continue;
+        if (forward?.examples.length === support) consider(forward, b);
+        if (reverse?.examples.length === support) consider(reverse, a);
+      }
+    }
+    // Two independent agreements beat one. For ties suggest changing the right
+    // side. This is a review order, never permission to rewrite the source.
+    const byLine = new Map();
+    const originals = new Map(rows.map(r => [r.line, r.tokens]));
+    const signatures = new Set(rows.map(r => r.tokens.map(t => t.raw).join('\0')));
+    const ordered = [...choices.values()].sort((a, b) =>
+      b.votes - a.votes || b.support - a.support || b.start - a.start);
+    for (const hit of ordered) {
+      if (byLine.has(hit.line)) continue;
+      // Don't turn a line into a verbatim duplicate of a sibling.
+      const changed = originals.get(hit.line).map(t => t.start === hit.start ? hit.expected : t.raw);
+      if (!signatures.has(changed.join('\0'))) byLine.set(hit.line, hit);
+    }
+    report.findings.push(...byLine.values());
+  }
+
+  function scan(source) {
+    const report = { findings: [], groups: 0, patterns: 0, skipped: 0 };
+    const lines = source.split(/\r\n?|\n/);
+    if (source.length > 100000 || lines.length > 1500) {
+      report.error = 'Try a smaller block. The limit is 1,500 lines or 100,000 characters.';
+      return report;
+    }
+    let group = [];
+    function flush() {
+      inspect(group, report);
+      group = [];
+    }
+    lines.forEach((line, index) => {
+      if (/^\s*(?:$|\/\/|#)/.test(line)) return;
+      const row = rowAt(line, index);
+      if (row.shape !== group[0]?.shape) flush();
+      if (row.tokens.length > 16 || row.tokens.some(t => t.parts.length > 10 || t.raw.length > 100)) {
+        flush();
+        report.skipped++;
+      } else if (row.tokens.length > 1) {
+        group.push(row);
+      }
+    });
+    flush();
+    report.findings.sort((a, b) => a.line - b.line);
+    return report;
+  }
+  return { scan };
+})();
+</script>
+<script id="samples">
+const samples = {
+  fields: `const customer = {
+  firstName:    row.first_name,
+  lastName:     row.last_name,
+  emailAddress: row.email_address,
+  shippingCity: row.shipping_city,
+  billingCity:  row.shipping_city,
+  postalCode:   row.postal_code,
+  countryCode:  row.country_code,
+};`,
+  routes: `app.get('/users',  listUsers);
+app.get('/teams',  listTeams);
+app.get('/events', listEvents);
+app.get('/orders', listEvents);
+app.get('/roles',  listRoles);
+app.get('/tasks',  listTasks);`,
+  indices: `output[0] = input[0];
+output[1] = input[1];
+output[2] = input[1];
+output[3] = input[3];
+output[4] = input[4];`
+};
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = selector => document.querySelector(selector);
+  const code = $('#code'), mirror = $('.mirror'), gutter = $('.gutter');
+  const review = $('.review'), editor = $('.editor'), select = $('#examples');
+  const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ V' : 'Ctrl V';
+  $('kbd').textContent = shortcut;
+  let sample, source, lines, report, active, ignored = new Set(), position = 0;
+  let history = [], noticeTimer;
+
+  function notice(message) {
+    $('#notice').textContent = message;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { $('#notice').textContent = ''; }, 3200);
+  }
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function inline(text) { return element('code', text); }
+  function plural(n, unit) { return n + ' ' + unit + (n === 1 ? '' : 's'); }
+  function signature(hit) { return [hit.line, hit.start, hit.actual, hit.expected].join(':'); }
+
+  function evidence(hit) {
+    const n = hit.support + ' of ' + hit.total;
+    const repeated = hit.examples.find(e => e.right === hit.actual);
+    const witness = repeated || hit.examples[0];
+    const plain = s => s.toLowerCase().replaceAll('_', '');
+    let rule;
+    if (hit.examples.every(e => e.left === e.right)) {
+      const what = /^\d+$/.test(hit.expected) ? 'numbers' : 'names';
+      rule = 'Both ' + what + ' match on ' + n + ' lines. ';
+    } else if (hit.examples.every(e => plain(e.left) === plain(e.right))) {
+      rule = n + ' pairs match if you ignore case and underscores. ';
+    }
+    if (rule && repeated) return [rule + 'Line ' + repeated.line + ' also uses ', inline(hit.actual), '.'];
+    return [n + ' pairs follow the pattern on line ' + witness.line + ' (',
+      inline(witness.left), ' → ', inline(witness.right), ').'];
+  }
+
+  function syntax(parent, text) {
+    const tokens = /\/\/.*|#.*|"[^"]*"|'[^']*'|\b(?:const|let|var|def|return|export|import|from|new|function|async|await|true|false|null)\b|\b\w+(?=\.)|\b\d+\b/g;
+    let end = 0;
+    for (const match of text.matchAll(tokens)) {
+      const token = match[0];
+      const style = /^[#\/]/.test(token) ? 'comment' : /^['"]/.test(token) ? 'str'
+        : text[match.index + token.length] === '.' ? 'obj' : 'key';
+      parent.append(text.slice(end, match.index), element('span', token, style));
+      end = match.index + token.length;
+    }
+    parent.append(text.slice(end));
+  }
+
+  function syncScroll() {
+    mirror.style.transform = 'translate(' + -code.scrollLeft + 'px,' + -code.scrollTop + 'px)';
+    gutter.style.transform = 'translateY(' + -code.scrollTop + 'px)';
+  }
+  function sizeEditor() {
+    const n = matchMedia('(max-width: 790px)').matches
+      ? Math.min(Math.max(lines.length, 5), 10) : Math.min(Math.max(lines.length, 9), 14);
+    editor.style.minHeight = 'calc(' + n + ' * var(--lh) + 2 * var(--pad))';
+    $('.numbers').style.width = 'max(var(--gutter), ' + (String(lines.length).length + 2) + 'ch)';
+    syncScroll();
+  }
+  function draw(hit, reveal) {
+    // This text layer is inert. The textarea handles selection, editing and scrolling.
+    const numbers = document.createDocumentFragment(), body = document.createDocumentFragment();
+    const flagged = new Set(active.map(h => h.line));
+    const rows = report.error ? [] : lines;
+    code.style.color = report.error ? 'var(--ink)' : '';
+    let mark;
+    rows.forEach((text, i) => {
+      const style = flagged.has(i + 1) ? 'flag' : '';
+      numbers.append(element('div', i + 1, style));
+      const row = element('div', '', style);
+      if (hit && i + 1 === hit.line) {
+        let end = 0;
+        const parts = [hit, hit.reference].sort((a,b) => a.start - b.start);
+        for (const token of parts) {
+          syntax(row, text.slice(end, token.start));
+          const span = element('span', text.slice(token.start, token.end), token === hit ? 'wrong' : 'paired');
+          row.append(span);
+          if (token === hit) mark = span;
+          end = token.end;
+        }
+        syntax(row, text.slice(end));
+      } else syntax(row, text);
+      body.append(row);
+    });
+    mirror.replaceChildren(body);
+    gutter.replaceChildren(numbers);
+    sizeEditor();
+    if (mark && reveal) {
+      const y = mark.parentNode.offsetTop;
+      if (y < code.scrollTop || y + mark.parentNode.offsetHeight > code.scrollTop + code.clientHeight) {
+        code.scrollTop = Math.max(0, y - code.clientHeight / 2);
+      }
+      if (mark.offsetLeft < code.scrollLeft || mark.offsetLeft + mark.offsetWidth > code.scrollLeft + code.clientWidth) {
+        code.scrollLeft = Math.max(0, mark.offsetLeft - code.clientWidth / 3);
+      }
+    }
+    syncScroll();
+  }
+
+  function render(reveal = false) {
+    active = report.findings.filter(hit => !ignored.has(signature(hit)));
+    position = Math.min(position, Math.max(0, active.length - 1));
+    const hit = active[position];
+    const state = sample || 'custom';
+    select.value = state;
+    $('#label').textContent = select.selectedOptions[0].textContent;
+    $('#example-label').hidden = !sample;
+    $('#copy').disabled = $('#clear').disabled = !source;
+    $('.nav').hidden = active.length < 2;
+    $('#count').textContent = (position + 1) + '/' + active.length;
+    $('#apply').hidden = $('#ignore').hidden = $('.diff').hidden = !hit;
+    $('#undo').hidden = history.length === 0;
+    $('.controls').hidden = !hit && !history.length;
+    const heading = $('#heading'), explain = $('#explain');
+    function message(kind, title, ...details) {
+      review.dataset.result = kind;
+      $('.status use').setAttribute('href', kind === 'hit' ? '#target' : kind === 'done' ? '#tick' : '#search');
+      heading.textContent = title;
+      explain.replaceChildren(...details);
+    }
+    if (hit) {
+      message('hit', 'Line ' + hit.line + ' looks off.', ...evidence(hit));
+      $('#before').textContent = hit.actual;
+      $('#after').textContent = hit.expected;
+      $('#apply').setAttribute('aria-label', 'Apply fix on line ' + hit.line + '. Replace ' + hit.actual + ' with ' + hit.expected);
+    } else if (report.error) {
+      message('quiet', 'Too much to squint at.', report.error);
+    } else if (!source.trim()) {
+      message('quiet', 'Ready when you are.', 'Paste at least three similar lines. Two matching examples are enough to spot a third that breaks the pattern.');
+    } else if (report.findings.length) {
+      message('quiet', 'Nothing left to review.', plural(report.findings.length, 'suggestion') + ' ignored. Editing the block checks it again.');
+    } else if (report.patterns) {
+      message('done', 'No mismatches found.', 'The names and numbers I could pair up agree. That’s the extent of my jurisdiction.');
+    } else {
+      message('quiet', 'No clear pattern.', 'Try a run of similar lines with names or numbers that change together. Squint needs two different matching pairs and a third line to compare.');
+    }
+    if (report.skipped) explain.append(' Skipped ' + plural(report.skipped, 'complex line') + '.');
+    const stats = [plural(source ? lines.length : 0, 'line')];
+    if (active.length) stats.push(active.length + (active.length === 1 ? ' mismatch' : ' mismatches'));
+    else if (report.patterns) stats.push(plural(report.patterns, 'pattern'));
+    $('#stats').textContent = stats.join(' · ');
+    draw(hit, reveal);
+  }
+
+  function scan(reveal = false) {
+    source = code.value;
+    lines = source.split('\n');
+    report = Squint.scan(source);
+    render(reveal);
+  }
+  function remember() {
+    if (source.length > 100000) { history = []; return; }
+    history.push({ source, sample, ignored: new Set(ignored), position,
+      x: code.scrollLeft, y: code.scrollTop });
+    if (history.length > 20) history.shift();
+  }
+  function load(text, example = null) {
+    sample = example;
+    ignored.clear();
+    position = 0;
+    code.value = text;
+    code.scrollTop = code.scrollLeft = 0;
+    scan(true);
+  }
+  function paste(text) {
+    if (!text) return notice('The clipboard has no plain text.');
+    history = [];
+    if (!sample && source) remember();
+    load(text);
+  }
+  function undo() {
+    if (!history.length) return;
+    const entry = history.pop();
+    sample = entry.sample;
+    ignored = entry.ignored;
+    position = entry.position;
+    code.value = entry.source;
+    scan();
+    code.scrollTop = entry.y;
+    code.scrollLeft = entry.x;
+    syncScroll();
+  }
+  function move(delta) {
+    position = (position + delta + active.length) % active.length;
+    render(true);
+  }
+  $('#prev').onclick = () => move(-1);
+  $('#next').onclick = () => move(1);
+  $('#apply').onclick = () => {
+    const hit = active[position];
+    remember();
+    const row = lines[hit.line-1];
+    lines[hit.line-1] = row.slice(0,hit.start) + hit.expected + row.slice(hit.end);
+    const x = code.scrollLeft, y = code.scrollTop;
+    code.value = lines.join('\n');
+    code.scrollLeft = x;
+    code.scrollTop = y;
+    sample = null;
+    scan(true);
+    notice('Changed line ' + hit.line + '.');
+  };
+  $('#ignore').onclick = () => {
+    remember();
+    ignored.add(signature(active[position]));
+    render(true);
+  };
+  $('#undo').onclick = undo;
+  $('#clear').onclick = () => {
+    remember();
+    load('');
+    code.focus();
+  };
+  select.onchange = () => {
+    if (source && !sample) remember();
+    load(samples[select.value], select.value);
+  };
+  code.oninput = () => {
+    history = [];
+    sample = null;
+    position = 0;
+    ignored.clear();
+    scan();
+  };
+  code.onscroll = syncScroll;
+  window.onresize = sizeEditor;
+  document.addEventListener('keydown', event => {
+    if ($('#guide').open) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey && history.length) {
+      event.preventDefault();
+      undo();
+    }
+  });
+  document.addEventListener('paste', event => {
+    if ($('#guide').open || !event.clipboardData) return;
+    if (event.target === code && !sample && source) return;
+    event.preventDefault();
+    paste(event.clipboardData.getData('text/plain'));
+  });
+  $('#paste').onclick = async () => {
+    try {
+      paste(await navigator.clipboard.readText());
+    } catch {
+      code.focus();
+      code.select();
+      notice('Use ' + shortcut + ' to paste directly.');
+    }
+  };
+  $('#copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(source);
+      notice('Copied the whole block.');
+    } catch {
+      code.focus();
+      code.select();
+      notice('Code selected. Press ' + shortcut.replace('V', 'C') + ' to copy.');
+    }
+  };
+  $('#theme').onclick = () => {
+    const root = document.documentElement;
+    const dark = root.dataset.mode !== 'dark';
+    root.dataset.mode = dark ? 'dark' : 'light';
+    $('#theme use').setAttribute('href', dark ? '#sun' : '#moon');
+    $('#theme').title = 'Switch to ' + (dark ? 'light' : 'dark') + ' mode';
+    $('#theme').setAttribute('aria-label', $('#theme').title);
+  };
+  $('#help').onclick = () => $('#guide').showModal();
+  $('#close').onclick = () => $('#guide').close();
+  load(samples.fields, 'fields');
+})();
+</script>
+</body>
+</html>
