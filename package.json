@@ -1,8 +1,8 @@
 {
   "name": "squint",
   "displayName": "Squint",
-  "description": "Find the bit you forgot to change. Select similar lines and spot copy-paste mistakes inline.",
-  "version": "0.1.0",
+  "description": "Find the bit you forgot to change. Check similar lines for copy-paste mistakes on demand or when you paste.",
+  "version": "0.2.0",
   "publisher": "brok3nby-design",
   "author": "brok3nby-design",
   "license": "MIT",
@@ -17,13 +17,26 @@
   "keywords": ["copy-paste", "review", "selection", "diagnostics", "pattern"],
   "engines": { "vscode": "^1.85.0" },
   "main": "./src/extension.js",
+  "activationEvents": ["onStartupFinished"],
   "capabilities": {
     "untrustedWorkspaces": { "supported": true },
     "virtualWorkspaces": { "supported": true }
   },
   "contributes": {
+    "configuration": {
+      "title": "Squint",
+      "properties": {
+        "squint.checkOnPaste": {
+          "type": "boolean",
+          "default": false,
+          "scope": "window",
+          "markdownDescription": "Check pasted blocks of three or more lines for mismatched names and numbers. Squint only suggests changes. Requires VS Code 1.97+ and `#editor.pasteAs.enabled#`."
+        }
+      }
+    },
     "commands": [
       { "command": "squint.checkSelection", "category": "Squint", "title": "Check Selection" },
+      { "command": "squint.toggleCheckOnPaste", "category": "Squint", "title": "Toggle Check on Paste" },
       { "command": "squint.clearFindings", "category": "Squint", "title": "Clear Findings" }
     ],
     "keybindings": [
@@ -43,6 +56,7 @@
   "files": [
     "src/engine.js",
     "src/extension.js",
+    "src/paste.js",
     "media/squint.png",
     "README.md",
     "LICENSE",
@@ -50,7 +64,7 @@
   ],
   "scripts": {
     "sync": "node scripts/sync-engine.cjs",
-    "test": "node --test tests/squint.test.cjs",
+    "test": "node --test tests/squint.test.cjs tests/paste.test.cjs",
     "test:host": "node scripts/test-host.cjs",
     "package": "npm exec --yes --ignore-scripts --package=@vscode/vsce@4.1.1 -- vsce package --no-dependencies --githubBranch main"
   }

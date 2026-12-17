@@ -22,6 +22,14 @@ The suggestion is an editor annotation. Your file stays put.
 
 Requires desktop VS Code 1.85 or newer. No account, API key or project configuration is needed to run Squint.
 
+## Check on paste
+
+Automatic checks are **off by default**. Run **Squint: Toggle Check on Paste** from the Command Palette, or search Settings for `squint.checkOnPaste`. Use the same command to turn it off. The command respects an existing workspace override and otherwise updates your user setting.
+
+Paste at least three similar lines with your usual Paste command. Squint checks only the inserted text and shows the same inline suggestions and Quick Fixes as a manual check. Each cursor gets its own check. A clean paste stays quiet. Nothing is fixed automatically.
+
+This option uses the [VS Code paste provider API](https://code.visualstudio.com/api/references/vscode-api#DocumentPasteEditProvider) in VS Code 1.97 or newer. Keep `editor.pasteAs.enabled` on so the editor sends paste events. Special **Paste As** commands, tools that bypass native paste, and older editors can use the selection shortcut instead.
+
 ## Review a block
 
 - **Check** with the shortcut, or right-click a selection and choose **Squint: Check Selection**. Multiple selections are checked independently.
@@ -41,11 +49,11 @@ If the shortcut is already taken, search for `squint.checkSelection` in Keyboard
 
 ## Where it gives up
 
-Squint compares neighboring lines with similar punctuation. It looks for names or numbers that change together on at least two thirds of a group, with at least two distinct matching examples. It needs three or more similar lines. When it can't infer a pattern, it says so in the status bar.
+Squint compares neighboring lines with similar punctuation. It looks for names or numbers that change together on at least two thirds of a group, with at least two distinct matching examples. It needs three or more similar lines. Manual checks report missing patterns in the status bar.
 
-It can't tell which side you meant to change. Intentional aliases can trigger warnings. Consistent mistakes can go unnoticed. It shows one suggestion per affected line at a time. Each selection is limited to 1,500 lines and 100,000 characters. Unusually long or complex names and lines may be skipped.
+It can't tell which side you meant to change. Intentional aliases can trigger warnings. Consistent mistakes can go unnoticed. It shows one suggestion per affected line at a time. Each block is limited to 1,500 lines and 100,000 characters. Larger pastes are skipped silently. Unusually long or complex names and lines may be skipped.
 
-The scanner runs on demand. It never runs the selected code, reads other files, uploads snippets or writes a history.
+The scanner runs locally on your selection or paste. It never polls the clipboard, executes code, reads other files, uploads snippets or writes a history.
 
 ## Browser edition
 
@@ -57,10 +65,12 @@ Use Node.js 22.22 or newer and npm. The extension has no runtime dependencies or
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Run scanner tests and check that the browser copy matches. |
+| `npm test` | Run scanner and paste tests and check that the browser copy matches. |
 | `npm run test:host` | Run integration tests in a separate VS Code window. Requires `code` on PATH or `VSCODE_EXECUTABLE` set to the desktop executable. |
 | `npm run sync` | Refresh the embedded copy in `index.html` after editing `src/engine.js`. |
 | `npm run package` | Build a VSIX with the pinned Microsoft packager. npm downloads it on first use. |
+
+For native paste tests, copy a disposable plain-text string, then run `npm run test:host -- --paste`. This optional test temporarily replaces the system clipboard and restores its text if unchanged. Rich formatting is not preserved.
 
 Open the repository in VS Code and press **F5** to try changes in a separate Extension Development Host.
 

@@ -21,6 +21,9 @@ const run = spawnSync(executable(), [
   '--disable-telemetry', '--disable-updates', '--new-window',
   '--extensionDevelopmentPath=' + root,
   '--extensionTestsPath=' + join(root, 'tests', 'host', 'index.js')
-], { stdio: 'inherit', windowsHide: true, timeout: 120000 });
+], {
+  stdio: 'inherit', windowsHide: true, timeout: 120000,
+  env: { ...process.env, SQUINT_PASTE_TEST: process.argv.includes('--paste') ? '1' : '0' }
+});
 if (run.error) throw run.error;
 process.exitCode = run.status ?? 1;
