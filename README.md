@@ -102,4 +102,4 @@ Open the repository in VS Code and press **F5** to try changes in a separate Ext
 
 ## License
 
-[MIT](LICENSE) · brok3nby-design
+[MIT](LICENSE) · Brok3n by Design
