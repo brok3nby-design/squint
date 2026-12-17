@@ -1,19 +1,20 @@
 # Squint
 
-**Find the bit you forgot to change.**
+**You paste. Squint reads the fine print.**
 
-You copied the shipping address, renamed the field and left the value alone. Both cities are strings. The compiler is delighted.
+Squint is a VS Code extension that spots names and numbers that break a pattern. Turn on **Check on Paste** once, then paste three or more similar lines as usual. Squint underlines the odd one out and suggests a fix. You decide whether to take it.
 
-Select a block of similar lines in VS Code and press **Ctrl+Alt+S** on Windows or Linux, or **Control+Option+S** on macOS. Squint underlines the suspect token and adds a suggestion at the end of the line.
+<p align="center">
+  <a href="promo/Squint.mp4">
+    <img src="promo/Squint-demo.gif" width="400" alt="A developer enables Check on Paste, pastes six mappings and accepts Squint's suggestion to replace shipping_city with billing_city on line 10. Both tests pass.">
+  </a>
+</p>
 
-```text
-firstName:    row.first_name,
-lastName:     row.last_name,
-shippingCity: row.shipping_city,
-billingCity:  row.shipping_city,    Squint → billing_city?
-```
-
-The suggestion is an editor annotation. Your file stays put.
+<p align="center">
+  <a href="promo/Squint.mp4?raw=true">Watch the 22-second demo (MP4)</a> ·
+  <a href="promo/toronto.cjs">Try the example</a> ·
+  <a href="#install">Install Squint</a>
+</p>
 
 ## Install
 
@@ -30,9 +31,28 @@ Paste at least three similar lines with your usual Paste command. Squint checks 
 
 This option uses the [VS Code paste provider API](https://code.visualstudio.com/api/references/vscode-api#DocumentPasteEditProvider) in VS Code 1.97 or newer. Keep `editor.pasteAs.enabled` on so the editor sends paste events. Special **Paste As** commands, tools that bypass native paste, and older editors can use the selection shortcut instead.
 
+## Try the demo
+
+The first test ships to Toronto and bills to Toronto. You could swap the two cities and it would still pass.
+
+With **Check on Paste** enabled, paste these six lines into VS Code.
+
+```js
+firstName:    row.first_name,
+lastName:     row.last_name,
+shippingCity: row.shipping_city,
+billingCity:  row.shipping_city,
+postalCode:   row.postal_code,
+countryCode:  row.country_code,
+```
+
+Five mappings follow the same pattern. Squint underlines the second `shipping_city` and suggests `billing_city`.
+
+Run `node promo/toronto.cjs` from the repo root. The second test bills to Montréal and gets Toronto. In [the example file](promo/toronto.cjs), cut lines 7–12 and paste them back. Accept the Quick Fix on line 10, save and rerun. Both tests pass.
+
 ## Review a block
 
-- **Check** with the shortcut, or right-click a selection and choose **Squint: Check Selection**. Multiple selections are checked independently.
+- **Check** existing code by selecting similar lines and pressing **Ctrl+Alt+S** on Windows or Linux, or **Control+Option+S** on macOS. You can also right-click and choose **Squint: Check Selection**. Multiple selections are checked independently.
 - **Inspect** the warning on hover to see how many lines agree and an example. Press **F8** to move to the next problem in VS Code.
 - **Fix** a token by placing your cursor on it and choosing the Squint Quick Fix with **Ctrl+.** or **Cmd+.**. This changes only that token. Normal Undo works.
 - **Dismiss** with **Squint: Clear Findings** in the Command Palette. A fresh check replaces the results for that file. Manual edits clear stale warnings. Accepting a suggested change rechecks the original blocks.
@@ -58,6 +78,12 @@ The scanner runs locally on your selection or paste. It never polls the clipboar
 ## Browser edition
 
 Open [index.html](index.html) from a local copy of the repository or download it from [Releases](https://github.com/brok3nby-design/squint/releases/latest). Paste anywhere to replace the example. Review each suggestion, then copy the block. The page works offline.
+
+## Launch kit
+
+[Download the complete kit (ZIP)](output/Squint-launch-kit.zip?raw=true) or browse the [originals](promo/). The kit includes both video formats, the [four-slide carousel](output/pdf/Squint-carousel.pdf), social graphics, [launch copy and alt text](promo/launch-copy.md), and [studio notes](promo/studio-notes.md).
+
+[Feed video (4∶5)](promo/Squint.mp4) · [Vertical video (9∶16)](promo/Squint-vertical.mp4) · [Social preview](promo/github-preview.png)
 
 ## Development
 
