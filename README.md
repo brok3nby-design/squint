@@ -5,13 +5,13 @@
 Squint is a VS Code extension that spots names and numbers that break a pattern. Turn on **Check on Paste** once, then paste three or more similar lines as usual. Squint underlines the odd one out and suggests a fix. You decide whether to take it.
 
 <p align="center">
-  <a href="promo/Squint.mp4">
+  <a href="promo/Squint-voiced.mp4">
     <img src="promo/Squint-demo.gif" width="400" alt="A developer enables Check on Paste, pastes six mappings and accepts Squint's suggestion to replace shipping_city with billing_city on line 10. Both tests pass.">
   </a>
 </p>
 
 <p align="center">
-  <a href="promo/Squint.mp4?raw=true">Watch the 22-second demo (MP4)</a> ·
+  <a href="promo/Squint-voiced.mp4?raw=true">Watch the 22-second demo (MP4, with sound)</a> ·
   <a href="promo/toronto.cjs">Try the example</a> ·
   <a href="#install">Install Squint</a>
 </p>
@@ -81,9 +81,9 @@ Open [index.html](index.html) from a local copy of the repository or download it
 
 ## Launch kit
 
-[Download the complete kit (ZIP)](output/Squint-launch-kit.zip?raw=true) or browse the [originals](promo/). The kit includes both video formats, the [four-slide carousel](output/pdf/Squint-carousel.pdf), social graphics, [launch copy and alt text](promo/launch-copy.md), and [studio notes](promo/studio-notes.md).
+[Download the complete kit (ZIP)](output/Squint-launch-kit.zip?raw=true) or browse the [originals](promo/). The kit includes both video formats, each with and without voiceover, the [four-slide carousel](output/pdf/Squint-carousel.pdf), social graphics, [launch copy and alt text](promo/launch-copy.md), and [studio notes](promo/studio-notes.md).
 
-[Feed video (4∶5)](promo/Squint.mp4) · [Vertical video (9∶16)](promo/Squint-vertical.mp4) · [Social preview](promo/github-preview.png)
+[Feed video (4∶5)](promo/Squint-voiced.mp4) · [Vertical video (9∶16)](promo/Squint-vertical-voiced.mp4) · [Social preview](promo/github-preview.png)
 
 ## Development
 
