@@ -81,7 +81,7 @@ Open [index.html](index.html) from a local copy of the repository or download it
 
 ## Launch kit
 
-[Download the complete kit (ZIP)](output/Squint-launch-kit.zip?raw=true) or browse the [originals](promo/). The kit includes both video formats, each with and without voiceover, the [four-slide carousel](output/pdf/Squint-carousel.pdf), social graphics, [launch copy and alt text](promo/launch-copy.md), and [studio notes](promo/studio-notes.md).
+[Download the complete kit (ZIP)](output/Squint-launch-kit.zip?raw=true) or browse the [originals](promo/). The kit includes both video formats, each with and without voiceover, the [four-slide carousel](output/pdf/Squint-carousel.pdf), and social graphics.
 
 [Feed video (4∶5)](promo/Squint-voiced.mp4) · [Vertical video (9∶16)](promo/Squint-vertical-voiced.mp4) · [Social preview](promo/github-preview.png)
 

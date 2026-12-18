@@ -4,3 +4,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# Backstage notes stay out of the project (they live in the studio brain)
+PROGRESS.md
+.release-narrator/
